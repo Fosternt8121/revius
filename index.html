@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Revius</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1c1f26">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231c1f26'/><text x='50' y='68' font-size='48' text-anchor='middle' fill='%239ab8a4'>R</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231c1f26'/><text x='50' y='68' font-size='48' text-anchor='middle' fill='%239ab8a4'>R</text></svg>">
+    <style>
+        :root {
+            --bg: #16181d; --bg2: #1c1f26; --card: #21242c; --card2: #272b34;
+            --border: #2f333d; --text: #d8dbe0; --text-soft: #a8adb8; --muted: #7a7f8a;
+            --accent: #9ab8a4; --accent-soft: rgba(154,184,164,0.12);
+            --danger: #c98b8b; --danger-soft: rgba(201,139,139,0.12);
+            --warning: #c9b58b; --radius: 18px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; padding-bottom: 100px; min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: 0.1px; }
+        h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 4px; }
+        .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+        .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; border: 1px solid var(--border); }
+        .balance-card { background: var(--bg2); border: 1px solid var(--border); }
+        .balance-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; }
+        .balance-amount { font-size: 38px; font-weight: 600; margin: 8px 0 4px; color: var(--accent); letter-spacing: -1px; }
+        .balance-sub { color: var(--muted); font-size: 12px; }
+        .voice-btn { width: 100%; padding: 16px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); color: var(--text-soft); font-size: 15px; font-weight: 500; cursor: pointer; margin-bottom: 14px; transition: all 0.25s ease; }
+        .voice-btn:active { background: var(--card2); transform: scale(0.99); }
+        .voice-btn.listening { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+        input, select { width: 100%; padding: 14px; font-size: 15px; border-radius: 14px; border: 1px solid var(--border); background: var(--card2); color: var(--text); margin-bottom: 10px; transition: border-color 0.2s; }
+        input::placeholder { color: #5a5f6a; }
+        input:focus, select:focus { outline: none; border-color: var(--accent); }
+        .btn { width: 100%; padding: 14px; font-size: 15px; border-radius: 14px; border: none; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+        .btn-green { background: var(--accent); color: #1c1f26; }
+        .btn-green:active { opacity: 0.85; }
+        .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .expense-item:last-child { border-bottom: none; }
+        .expense-left { display: flex; align-items: center; gap: 12px; }
+        .cat-icon { width: 42px; height: 42px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: var(--card2); }
+        .expense-name { font-size: 15px; font-weight: 500; color: var(--text); }
+        .expense-cat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .expense-right { display: flex; align-items: center; gap: 10px; }
+        .expense-sum { font-weight: 600; font-size: 15px; }
+        .expense-sum.expense { color: var(--danger); }
+        .expense-sum.income { color: var(--accent); }
+        .del-btn { background: none; border: none; color: #4a4f5a; font-size: 16px; cursor: pointer; padding: 6px 8px; border-radius: 8px; transition: color 0.2s; }
+        .del-btn:active { color: var(--danger); }
+        .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: var(--card); padding: 4px; border-radius: 14px; border: 1px solid var(--border); }
+        .tab { flex: 1; padding: 10px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .tab.active { background: var(--card2); color: var(--text); }
+        .stat-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: var(--text-soft); font-size: 14px; }
+        .stat-value { font-weight: 600; font-size: 14px; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(28,31,38,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); display: flex; padding: 10px 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); z-index: 100; }
+        .nav-item { flex: 1; text-align: center; font-size: 10px; color: var(--muted); cursor: pointer; font-weight: 500; letter-spacing: 0.3px; }
+        .nav-item.active { color: var(--accent); }
+        .nav-icon { font-size: 20px; display: block; margin-bottom: 3px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .empty { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
+        .type-toggle { display: flex; gap: 6px; margin-bottom: 14px; background: var(--card); padding: 4px; border-radius: 14px; border: 1px solid var(--border); }
+        .type-btn { flex: 1; padding: 11px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-weight: 500; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+        .type-btn.active-expense { background: var(--danger-soft); color: var(--danger); }
+        .type-btn.active-income { background: var(--accent-soft); color: var(--accent); }
+        .ai-note { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: center; transition: color 0.2s; }
+        .ai-note.detected { color: var(--accent); }
+        .section-title { font-size: 15px; font-weight: 500; margin-bottom: 12px; color: var(--text-soft); }
+        .bar-row { margin-bottom: 14px; }
+        .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+        .bar-head .bar-label { color: var(--text-soft); }
+        .bar-head .bar-value { color: var(--text); font-weight: 600; }
+        .bar-track { height: 8px; background: var(--card2); border-radius: 6px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+        .bar-fill.top { background: var(--danger); }
+        .bar-fill.mid { background: var(--warning); }
+        .bar-fill.low { background: var(--accent); }
+        .advice-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .advice-item:last-child { border-bottom: none; }
+        .advice-icon { font-size: 20px; flex-shrink: 0; width: 32px; text-align: center; }
+        .advice-text { font-size: 13.5px; line-height: 1.5; color: var(--text-soft); }
+        .advice-text b { color: var(--text); font-weight: 600; }
+        .small-tx { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .small-tx:last-child { border-bottom: none; }
+        .small-tx .st-desc { color: var(--text-soft); }
+        .small-tx .st-sum { color: var(--danger); font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <!-- ГЛАВНАЯ -->
+    <div id="section-home" class="section active">
+        <h1>Revius</h1>
+        <p class="subtitle">Учёт финансов</p>
+        <div class="card balance-card">
+            <div class="balance-label">Баланс</div>
+            <div class="balance-amount" id="balanceAmount">0 ₽</div>
+            <div class="balance-sub" id="balanceSub">0 операций</div>
+        </div>
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">🎤 Сказать операцию</button>
+        <div class="type-toggle">
+            <button class="type-btn active-expense" id="typeExpense" onclick="setType('expense')">Расход</button>
+            <button class="type-btn" id="typeIncome" onclick="setType('income')">Доход</button>
+        </div>
+        <div class="card">
+            <input type="number" id="amountInput" placeholder="Сумма" inputmode="numeric">
+            <input type="text" id="descInput" placeholder="Описание (например: автобус)" style="margin-bottom:10px;" oninput="onDescInput()">
+            <select id="catSelect">
+                <option value="Еда">Еда</option>
+                <option value="Транспорт">Транспорт</option>
+                <option value="Подписки">Подписки</option>
+                <option value="Развлечения">Развлечения</option>
+                <option value="Здоровье">Здоровье</option>
+                <option value="Покупки">Покупки</option>
+                <option value="Зарплата">Зарплата</option>
+                <option value="Фриланс">Фриланс</option>
+                <option value="Подарок">Подарок</option>
+                <option value="Другое">Другое</option>
+            </select>
+            <button class="btn btn-green" id="addBtn" onclick="addTransaction()">Добавить расход</button>
+            <div class="ai-note" id="aiNote">Начните печатать описание — категория подберётся сама</div>
+        </div>
+        <div class="section-title">Последние операции</div>
+        <div id="transactionList"></div>
+    </div>
+
+    <!-- СТАТИСТИКА -->
+    <div id="section-stats" class="section">
+        <h1>Статистика</h1>
+        <p class="subtitle">Доходы и расходы</p>
+        <div class="tabs">
+            <button class="tab active" onclick="switchPeriod('day', this)">День</button>
+            <button class="tab" onclick="switchPeriod('week', this)">Неделя</button>
+            <button class="tab" onclick="switchPeriod('month', this)">Месяц</button>
+        </div>
+        <div class="card">
+            <div style="font-size:12px; color:var(--muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;" id="periodLabel">Сегодня</div>
+            <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--danger); font-size:14px;">Расход <b id="periodExpense" style="display:block; font-size:20px; margin-top:4px;">0 ₽</b></span>
+                <span style="color:var(--accent); font-size:14px; text-align:right;">Доход <b id="periodIncome" style="display:block; font-size:20px; margin-top:4px;">0 ₽</b></span>
+            </div>
+        </div>
+        <div class="card" id="catBreakdown"><div class="empty">Нет данных за период</div></div>
+    </div>
+
+    <!-- АНАЛИЗ -->
+    <div id="section-analysis" class="section">
+        <h1>Анализ</h1>
+        <p class="subtitle">Куда уходят деньги и как сэкономить</p>
+        <div class="card">
+            <div class="section-title" style="margin-bottom:14px;">Куда больше всего уходит</div>
+            <div id="topCategories"></div>
+        </div>
+        <div class="card">
+            <div class="section-title" style="margin-bottom:6px;">Самые мелкие траты</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Часто именно они незаметно съедают бюджет</div>
+            <div id="smallTransactions"></div>
+        </div>
+        <div class="card">
+            <div class="section-title" style="margin-bottom:6px;">Советы по экономии</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">На основе ваших реальных трат</div>
+            <div id="adviceList"></div>
+        </div>
+    </div>
+
+    <!-- ПОДПИСКИ -->
+    <div id="section-subs" class="section">
+        <h1>Подписки</h1>
+        <p class="subtitle">Регулярные платежи</p>
+        <div class="card">
+            <input type="text" id="subName" placeholder="Название">
+            <input type="number" id="subAmount" placeholder="Сумма" inputmode="numeric">
+            <input type="number" id="subDay" placeholder="День списания (1-31)" inputmode="numeric" min="1" max="31">
+            <button class="btn btn-green" onclick="addSubscription()">Добавить подписку</button>
+        </div>
+        <div id="subList"></div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('home', this)"><span class="nav-icon">◐</span>Главная</div>
+        <div class="nav-item" onclick="switchTab('stats', this)"><span class="nav-icon">◑</span>Статистика</div>
+        <div class="nav-item" onclick="switchTab('analysis', this)"><span class="nav-icon">◓</span>Анализ</div>
+        <div class="nav-item" onclick="switchTab('subs', this)"><span class="nav-icon">◒</span>Подписки</div>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(localStorage.getItem('revius_transactions')) || [];
+        let subscriptions = JSON.parse(localStorage.getItem('revius_subs')) || [];
+        let currentType = 'expense';
+        let currentPeriod = 'day';
+        let userPickedCategory = false;
+
+        const OPENAI_API_KEY = '';
+
+        const FALLBACK_KEYWORDS = {
+            'Еда': [
+                'кофе','еда','обед','ужин','завтрак','ресторан','кафе','пицца','бургер','суши','продукты',
+                'магазин','шаурма','чай','вода','сок','печенье','хлеб','молоко','сыр','мясо','курица',
+                'пятёрочка','пятерочка','перекрёсток','перекресток','вкусвилл','магнит','лента','ашан',
+                'метро кэш','самокат еда','доставка','яндекс еда','деливери','dodо','додо','kfc','вкусно',
+                'макдональдс','макдак','столовая','буфет','бар','паб','вино','пиво','алкоголь','снек','снеки'
+            ],
+            'Транспорт': [
+                'такси','метро','автобус','бензин','заправка','парковка','билет','электричка','самокат',
+                'каршеринг','троллейбус','трамвай','маршрутка','проезд','проездной','жд','поезд','аэропорт',
+                'бенз','азс','лукойл','газпром','роснефть','яндекс такси','uber','ситимобил','делимобиль','whoosh','юрен'
+            ],
+            'Подписки': [
+                'netflix','spotify','яндекс плюс','яндекс музыка','подписка','apple','google','иви','ivi',
+                'кинопоиск','vk музыка','telegram premium','тинькофф про','сберпрайм','okko','start','youtube premium','adobe','notion'
+            ],
+            'Развлечения': [
+                'кино','игра','концерт','бар','клуб','театр','музей','развлечение','боулинг','караоке',
+                'кинотеатр',' steam','playstation','xbox','настолки','квест','выставка','зоопарк','аквапарк'
+            ],
+            'Здоровье': [
+                'аптека','врач','лекарство','анализы','стоматолог','клиника','витамины','таблетки',
+                'больница','поликлиника','массаж','фитнес','спортзал','бассейн','йога','психолог','терапевт'
+            ],
+            'Покупки': [
+                'одежда','обувь','техника','телефон','наушники','ozon','wildberries','яндекс маркет',
+                'кроссовки','куртка','джинсы','футболка','платье','сумка','рюкзак','часы','ноутбук',
+                'планшет','зарядка','кабель','чехол','бытовая техника','посуда','мебель','икеа'
+            ],
+            'Зарплата': ['зарплата','аванс','оклад','получил зарплату','перевод зарплата'],
+            'Фриланс': ['фриланс','заказ','проект','гонорар','оплата за работу','клиент'],
+            'Подарок': ['подарок','подарили','премия','бонус','кэшбэк','возврат']
+        };
+
+        (function parseUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const amount = params.get('amount');
+            const desc = params.get('desc');
+            const type = params.get('type');
+            if (amount) {
+                document.getElementById('amountInput').value = amount;
+                if (desc) document.getElementById('descInput').value = desc;
+                if (type === 'income') setType('income');
+                if (params.get('auto') === '1') setTimeout(() => addTransaction(), 300);
+            }
+        })();
+
+        function setType(type) {
+            currentType = type;
+            document.getElementById('typeExpense').classList.toggle('active-expense', type === 'expense');
+            document.getElementById('typeIncome').classList.toggle('active-income', type === 'income');
+            document.getElementById('addBtn').textContent = type === 'expense' ? 'Добавить расход' : 'Добавить доход';
+            onDescInput();
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('section-' + tab).classList.add('active');
+            el.classList.add('active');
+            if (tab === 'stats') renderStats();
+            if (tab === 'subs') renderSubs();
+            if (tab === 'analysis') renderAnalysis();
+        }
+
+        function onDescInput() {
+            const desc = document.getElementById('descInput').value.trim();
+            const note = document.getElementById('aiNote');
+            const select = document.getElementById('catSelect');
+
+            if (!desc) {
+                note.textContent = 'Начните печатать описание — категория подберётся сама';
+                note.classList.remove('detected');
+                return;
+            }
+
+            const detected = guessCategoryFallback(desc);
+            const allowed = currentType === 'expense'
+                ? ['Еда','Транспорт','Подписки','Развлечения','Здоровье','Покупки','Другое']
+                : ['Зарплата','Фриланс','Подарок','Другое'];
+
+            if (detected && allowed.includes(detected)) {
+                select.value = detected;
+                note.textContent = `✓ Определено: ${detected}`;
+                note.classList.add('detected');
+                userPickedCategory = false;
+            } else {
+                note.textContent = 'Категория не распознана — выберите вручную';
+                note.classList.remove('detected');
+            }
+        }
+
+        document.getElementById('catSelect').addEventListener('change', () => {
+            userPickedCategory = true;
+        });
+
+        async function guessCategoryAI(description, type) {
+            if (!OPENAI_API_KEY) return guessCategoryFallback(description);
+            const categories = type === 'expense'
+                ? ['Еда', 'Транспорт', 'Подписки', 'Развлечения', 'Здоровье', 'Покупки', 'Другое']
+                : ['Зарплата', 'Фриланс', 'Подарок', 'Другое'];
+            try {
+                const response = await fetch('https://revius-ai.fosterntsviridov.workers.dev', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            { role: 'system', content: `Классификатор финансовых операций. Ответь ТОЛЬКО категорией из списка: ${categories.join(', ')}. Если не подходит ни одна — ответь "Другое".` },
+                            { role: 'user', content: `"${description}". Тип: ${type === 'expense' ? 'расход' : 'доход'}.` }
+                        ],
+                        max_tokens: 15, temperature: 0
+                    })
+                });
+                const data = await response.json();
+                const cat = data.choices?.[0]?.message?.content?.trim();
+                return categories.includes(cat) ? cat : 'Другое';
+            } catch (e) { return guessCategoryFallback(description); }
+        }
+
+        function guessCategoryFallback(text) {
+            const lower = text.toLowerCase();
+            const allKeywords = [];
+            for (const [cat, keywords] of Object.entries(FALLBACK_KEYWORDS)) {
+                for (const kw of keywords) {
+                    allKeywords.push({ cat, kw: kw.toLowerCase() });
+                }
+            }
+            allKeywords.sort((a, b) => b.kw.length - a.kw.length);
+
+            for (const { cat, kw } of allKeywords) {
+                if (kw.length <= 4) {
+                    const regex = new RegExp('(^|[^а-яa-z])' + kw + '([^а-яa-z]|$)', 'i');
+                    if (regex.test(lower)) return cat;
+                } else {
+                    if (lower.includes(kw)) return cat;
+                }
+            }
+            return null;
+        }
+
+        async function addTransaction() {
+            const amount = parseFloat(document.getElementById('amountInput').value);
+            const desc = document.getElementById('descInput').value.trim();
+            let cat = document.getElementById('catSelect').value;
+            if (!amount || amount <= 0) { alert('Введите сумму'); return; }
+
+            if (desc) {
+                const detected = await guessCategoryAI(desc, currentType);
+                if (detected) {
+                    cat = detected;
+                    document.getElementById('catSelect').value = detected;
+                }
+            }
+
+            transactions.push({ id: Date.now(), amount, desc: desc || cat, category: cat, type: currentType, date: new Date().toISOString().split('T')[0] });
+            saveAll();
+            document.getElementById('amountInput').value = '';
+            document.getElementById('descInput').value = '';
+            document.getElementById('aiNote').textContent = 'Начните печатать описание — категория подберётся сама';
+            document.getElementById('aiNote').classList.remove('detected');
+            userPickedCategory = false;
+            renderHome();
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveAll();
+            renderHome();
+        }
+
+        let recognition = null, isListening = false;
+        function toggleVoice() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('Голосовой ввод не поддерживается.'); return; }
+            if (isListening) { recognition.stop(); return; }
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ru-RU';
+            recognition.interimResults = false;
+            const btn = document.getElementById('voiceBtn');
+            btn.textContent = 'Говорите...';
+            btn.classList.add('listening');
+            isListening = true;
+            recognition.onresult = (e) => processVoiceInput(e.results[0][0].transcript);
+            recognition.onerror = () => resetVoiceBtn();
+            recognition.onend = () => resetVoiceBtn();
+            recognition.start();
+        }
+        function resetVoiceBtn() {
+            const btn = document.getElementById('voiceBtn');
+            btn.textContent = '🎤 Сказать операцию';
+            btn.classList.remove('listening');
+            isListening = false;
+        }
+        async function processVoiceInput(text) {
+            const numbers = text.match(/\d+/g);
+            if (!numbers) { alert('Не удалось распознать сумму'); return; }
+            const amount = parseInt(numbers[0]);
+            const desc = text.replace(/\d+/g, '').trim();
+            const lower = text.toLowerCase();
+            const isIncome = lower.includes('доход') || lower.includes('зарплата') || lower.includes('получил');
+            setType(isIncome ? 'income' : 'expense');
+            document.getElementById('amountInput').value = amount;
+            document.getElementById('descInput').value = desc || 'Операция';
+            onDescInput();
+            alert(`Распознано: "${text}"\nСумма: ${amount} ₽\nТип: ${isIncome ? 'Доход' : 'Расход'}`);
+        }
+
+        function renderHome() {
+            const list = document.getElementById('transactionList');
+            let income = 0, expense = 0;
+            transactions.forEach(t => { if (t.type === 'income') income += t.amount; else expense += t.amount; });
+            const balance = income - expense;
+            const balEl = document.getElementById('balanceAmount');
+            balEl.textContent = (balance >= 0 ? '' : '−') + Math.abs(balance).toLocaleString('ru-RU') + ' ₽';
+            balEl.style.color = balance >= 0 ? 'var(--accent)' : 'var(--danger)';
+            document.getElementById('balanceSub').textContent = `${transactions.length} операций`;
+            list.innerHTML = '';
+            const recent = [...transactions].reverse().slice(0, 20);
+            if (recent.length === 0) { list.innerHTML = '<div class="empty">Пока нет операций</div>'; return; }
+            recent.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'expense-item';
+                const sign = t.type === 'income' ? '+' : '−';
+                const sumClass = t.type === 'income' ? 'income' : 'expense';
+                div.innerHTML = `
+                    <div class="expense-left">
+                        <div class="cat-icon">${getIcon(t.category)}</div>
+                        <div>
+                            <div class="expense-name">${t.desc}</div>
+                            <div class="expense-cat-label">${t.category} · ${t.date}</div>
+                        </div>
+                    </div>
+                    <div class="expense-right">
+                        <span class="expense-sum ${sumClass}">${sign}${t.amount} ₽</span>
+                        <button class="del-btn" onclick="deleteTransaction(${t.id})">✕</button>
+                    </div>`;
+                list.appendChild(div);
+            });
+        }
+
+        function getIcon(cat) {
+            const icons = { 'Еда':'◍','Транспорт':'◇','Подписки':'◈','Развлечения':'◉','Здоровье':'○','Покупки':'◆','Зарплата':'◐','Фриланс':'◑','Подарок':'◒','Другое':'◌' };
+            return icons[cat] || '◌';
+        }
+
+        function switchPeriod(period, el) {
+            currentPeriod = period;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            renderStats();
+        }
+
+        function renderStats() {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            let filtered = [], label = '';
+            if (currentPeriod === 'day') { filtered = transactions.filter(t => t.date === today); label = 'Сегодня'; }
+            else if (currentPeriod === 'week') {
+                const d = new Date(now); d.setDate(d.getDate() - 7);
+                filtered = transactions.filter(t => t.date >= d.toISOString().split('T')[0]);
+                label = 'Последние 7 дней';
+            } else {
+                const d = new Date(now); d.setDate(d.getDate() - 30);
+                filtered = transactions.filter(t => t.date >= d.toISOString().split('T')[0]);
+                label = 'Последние 30 дней';
+            }
+            document.getElementById('periodLabel').textContent = label;
+            const exp = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            const inc = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            document.getElementById('periodExpense').textContent = exp.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('periodIncome').textContent = inc.toLocaleString('ru-RU') + ' ₽';
+            const byCat = {};
+            filtered.filter(t => t.type === 'expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+            const breakdown = document.getElementById('catBreakdown');
+            if (Object.keys(byCat).length === 0) { breakdown.innerHTML = '<div class="empty">Нет расходов за период</div>'; return; }
+            breakdown.innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1])
+                .map(([cat, sum]) => `<div class="stat-row"><span class="stat-label">${getIcon(cat)} ${cat}</span><span class="stat-value" style="color:var(--danger);">${sum.toLocaleString('ru-RU')} ₽</span></div>`).join('');
+        }
+
+        function renderAnalysis() {
+            const expenses = transactions.filter(t => t.type === 'expense');
+            const byCat = {};
+            expenses.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+            const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+            const totalExpense = sorted.reduce((s, [, v]) => s + v, 0);
+            const topEl = document.getElementById('topCategories');
+            if (sorted.length === 0) { topEl.innerHTML = '<div class="empty">Добавьте расходы, чтобы увидеть анализ</div>'; }
+            else {
+                const maxVal = sorted[0][1];
+                topEl.innerHTML = sorted.map(([cat, sum], i) => {
+                    const pct = totalExpense ? Math.round(sum / totalExpense * 100) : 0;
+                    const width = maxVal ? Math.round(sum / maxVal * 100) : 0;
+                    const cls = i === 0 ? 'top' : (i === 1 ? 'mid' : 'low');
+                    return `<div class="bar-row">
+                        <div class="bar-head"><span class="bar-label">${getIcon(cat)} ${cat}</span><span class="bar-value">${sum.toLocaleString('ru-RU')} ₽ · ${pct}%</span></div>
+                        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${width}%"></div></div>
+                    </div>`;
+                }).join('');
+            }
+            const smallEl = document.getElementById('smallTransactions');
+            const small = expenses.filter(t => t.amount <= 300).sort((a, b) => a.amount - b.amount).slice(0, 5);
+            if (small.length === 0) smallEl.innerHTML = '<div class="empty">Нет мелких трат — отлично!</div>';
+            else smallEl.innerHTML = small.map(t => `
+                <div class="small-tx"><span class="st-desc">${t.desc} <span style="color:var(--muted); font-size:11px;">· ${t.category}</span></span><span class="st-sum">${t.amount} ₽</span></div>`).join('');
+
+            const adviceEl = document.getElementById('adviceList');
+            const tips = generateAdvice(expenses, sorted, totalExpense);
+            if (tips.length === 0) adviceEl.innerHTML = '<div class="empty">Добавьте больше операций — появятся персональные советы</div>';
+            else adviceEl.innerHTML = tips.map(tip => `<div class="advice-item"><div class="advice-icon">${tip.icon}</div><div class="advice-text">${tip.text}</div></div>`).join('');
+        }
+
+        function generateAdvice(expenses, sortedCats, totalExpense) {
+            const tips = [];
+            if (expenses.length < 3) return tips;
+            const now = new Date();
+            const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
+            const weekStr = weekAgo.toISOString().split('T')[0];
+            const recent = expenses.filter(t => t.date >= weekStr);
+            const recentTotal = recent.reduce((s, t) => s + t.amount, 0);
+            const weekAvg = recentTotal / 7;
+            if (sortedCats.length > 0 && totalExpense > 0) {
+                const [topCat, topSum] = sortedCats[0];
+                const topPct = Math.round(topSum / totalExpense * 100);
+                if (topPct >= 35) {
+                    const catTips = {
+                        'Еда': 'Готовьте дома 2–3 раза в неделю вместо доставки — экономия до 30%.',
+                        'Транспорт': 'Попробуйте проездной или каршеринг вместо такси на короткие дистанции.',
+                        'Подписки': 'Проверьте, какими подписками вы реально пользуетесь. Отмените неиспользуемые.',
+                        'Развлечения': 'Устройте «бесплатные выходные»: прогулки, домашние вечера, бесплатные выставки.',
+                        'Здоровье': 'Сравните цены в аптеках онлайн — разница на одни и те же лекарства может быть 20–40%.',
+                        'Покупки': 'Введите правило 24 часов: положите в корзину и вернитесь завтра. Часто желание пропадает.'
+                    };
+                    tips.push({ icon: '◆', text: `<b>${topCat}</b> — ваша главная статья расходов: <b>${topSum.toLocaleString('ru-RU')} ₽</b> (${topPct}% всех трат). ${catTips[topCat] || 'Попробуйте установить месячный лимит на эту категорию.'}` });
+                }
+            }
+            const smallCount = expenses.filter(t => t.amount <= 300).length;
+            if (smallCount >= 5) {
+                const smallSum = expenses.filter(t => t.amount <= 300).reduce((s, t) => s + t.amount, 0);
+                tips.push({ icon: '◇', text: `У вас <b>${smallCount} мелких трат</b> до 300 ₽ на общую сумму <b>${smallSum.toLocaleString('ru-RU')} ₽</b>. Это как один крупный незаметный платёж. Попробуйте неделю записывать каждую покупку кофе/снека — часто после этого траты падают на 15–20%.` });
+            }
+            if (recentTotal > 0 && weekAvg > 0) {
+                const monthProjection = Math.round(weekAvg * 30);
+                tips.push({ icon: '◑', text: `При текущем темпе (<b>${Math.round(weekAvg).toLocaleString('ru-RU')} ₽/день</b>) за месяц выйдет около <b>${monthProjection.toLocaleString('ru-RU')} ₽</b>. Установите себе дневной лимит на 10–15% ниже этой суммы и проверяйте прогресс в этой вкладке.` });
+            }
+            const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+            const totalExp = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+            if (income > 0 && totalExp > income) {
+                tips.push({ icon: '◒', text: `Расходы превышают доходы на <b>${(totalExp - income).toLocaleString('ru-RU')} ₽</b>. Начните с малого: отложите 10% от ближайшего дохода сразу при получении — так проще, чем экономить потом.` });
+            } else if (income > 0 && totalExp <= income) {
+                const savePct = Math.round((income - totalExp) / income * 100);
+                if (savePct >= 20) tips.push({ icon: '◐', text: `Вы сохраняете <b>${savePct}%</b> дохода — это отличный результат. Подумайте о том, чтобы перевести эти средства на отдельный накопительный счёт.` });
+            }
+            if (subscriptions.length > 0) {
+                const subSum = subscriptions.reduce((s, x) => s + x.amount, 0);
+                tips.push({ icon: '◈', text: `На подписки уходит <b>${subSum.toLocaleString('ru-RU')} ₽/мес</b> (${(subSum * 12).toLocaleString('ru-RU')} ₽/год). Раз в месяц проверяйте список: если чем-то не пользовались 30 дней — отменяйте без сожалений.` });
+            }
+            return tips;
+        }
+
+        function addSubscription() {
+            const name = document.getElementById('subName').value.trim();
+            const amount = parseFloat(document.getElementById('subAmount').value);
+            const day = parseInt(document.getElementById('subDay').value);
+            if (!name || !amount || !day) { alert('Заполните все поля'); return; }
+            subscriptions.push({ id: Date.now(), name, amount, day });
+            saveAll();
+            document.getElementById('subName').value = '';
+            document.getElementById('subAmount').value = '';
+            document.getElementById('subDay').value = '';
+            renderSubs();
+        }
+
+        function deleteSub(id) {
+            subscriptions = subscriptions.filter(s => s.id !== id);
+            saveAll();
+            renderSubs();
+        }
+
+        function renderSubs() {
+            const list = document.getElementById('subList');
+            if (subscriptions.length === 0) { list.innerHTML = '<div class="empty">Нет подписок</div>'; return; }
+            list.innerHTML = subscriptions.sort((a, b) => a.day - b.day).map(s => `
+                <div class="card" style="padding:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div><div style="font-weight:500;">${s.name}</div><div style="font-size:12px; color:var(--muted);">${s.day} числа</div></div>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <span style="color:var(--warning); font-weight:600;">${s.amount} ₽</span>
+                            <button class="del-btn" onclick="deleteSub(${s.id})">✕</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function saveAll() {
+            localStorage.setItem('revius_transactions', JSON.stringify(transactions));
+            localStorage.setItem('revius_subs', JSON.stringify(subscriptions));
+        }
+
+        renderHome();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    </script>
+</body>
+</html>
