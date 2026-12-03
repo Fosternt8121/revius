@@ -1,8 +1,8 @@
 {
-    "name": "Revius Web",
-    "short_name": "Revius",
-    "start_url": "index.html",
-    "display": "standalone",
-    "background_color": "#0f0f1a",
-    "theme_color": "#1a1a2e"
+  "name": "Revius",
+  "short_name": "Revius",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#16181d",
+  "theme_color": "#1c1f26"
 }
