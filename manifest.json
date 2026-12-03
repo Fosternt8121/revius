@@ -4,5 +4,13 @@
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#16181d",
-  "theme_color": "#1c1f26"
+  "theme_color": "#1c1f26",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231c1f26'/><text x='50' y='68' font-size='48' text-anchor='middle' fill='%239ab8a4'>R</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
